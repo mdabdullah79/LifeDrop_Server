@@ -27,6 +27,7 @@ async function run() {
 
     const users = db.collection("users");
     const donation_requests = db.collection("donation_requests");
+    const inprogress_requests = db.collection("inprogress_requests");
 
     // ================= USERS =================
 
@@ -177,12 +178,70 @@ async function run() {
       res.send(result);
     });
 
+    app.delete("/donation_requests/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+
+        const query = {
+          _id: new ObjectId(id),
+        };
+
+        const result = await donation_requests.deleteOne(query);
+
+        res.send(result);
+      } catch (error) {
+        console.error("Delete error:", error);
+
+        res.status(500).send({
+          message: "Failed to delete donation request",
+          error: error.message,
+        });
+      }
+    });
+
     app.get("/donation_requests_datails/:id", async (req, res) => {
       const { id } = req.params;
       const objectID = new ObjectId(id);
       const result = await donation_requests.findOne({ _id: objectID });
 
       res.send(result);
+    });
+
+    app.post("/inprogress_requests", async (req, res) => {
+      try {
+        const request = req.body;
+
+        const result = await inprogress_requests.insertOne(request);
+
+        res.send(result);
+      } catch (error) {
+        console.error("Error adding in-progress request:", error);
+
+        res.status(500).send({
+          message: "Failed to add in-progress request",
+          error: error.message,
+        });
+      }
+    });
+
+    app.get("/donation_requests/recent/:email", async (req, res) => {
+      try {
+        const email = req.params.email;
+
+        const result = await donation_requests
+          .find({ requesterEmail: email })
+          .sort({ _id: -1 })
+          .limit(3)
+          .toArray();
+
+        res.send(result);
+      } catch (error) {
+        console.error("Error fetching recent requests:", error);
+
+        res.status(500).send({
+          message: "Failed to fetch recent donation requests",
+        });
+      }
     });
 
     await client.db("admin").command({ ping: 1 });
