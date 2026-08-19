@@ -69,6 +69,22 @@ async function run() {
       }
     });
 
+    app.patch("/update_status/:id", async (req, res) => {
+      const id = req.params.id;
+      const updateInfo = req.body;
+      const query = {
+        _id: new ObjectId(id),
+      };
+
+      const updatedDoc = {
+        $set: updateInfo,
+      };
+
+      const result = await donation_requests.updateOne(query, updatedDoc);
+
+      res.send(result);
+    });
+
     app.get("/users/:email/role", async (req, res) => {
       const email = req.params.email;
 
@@ -123,10 +139,30 @@ async function run() {
       res.send(result);
     });
 
-    app.get("/donation_requests", async (req, res) => {
-      const result = await donation_requests.find({}).toArray();
+    // app.get("/donation_requests", async (req, res) => {
+    //   const result = await donation_requests.find({}).toArray();
 
-      res.send(result);
+    //   res.send(result);
+    // });
+
+    app.get("/donation_requests", async (req, res) => {
+      try {
+        const status = req.query.status;
+
+        const query = status ? { status } : {};
+
+        const result = await donation_requests
+          .find(query)
+          .sort({ donationDate: 1 })
+          .toArray();
+
+        res.send(result);
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({
+          message: "Failed to fetch donation requests",
+        });
+      }
     });
 
     app.get("/donation_requests/:email", async (req, res) => {
@@ -137,6 +173,14 @@ async function run() {
       };
 
       const result = await donation_requests.find(query).toArray();
+
+      res.send(result);
+    });
+
+    app.get("/donation_requests_datails/:id", async (req, res) => {
+      const { id } = req.params;
+      const objectID = new ObjectId(id);
+      const result = await donation_requests.findOne({ _id: objectID });
 
       res.send(result);
     });
