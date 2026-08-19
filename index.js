@@ -70,20 +70,30 @@ async function run() {
       }
     });
 
-    app.patch("/update_status/:id", async (req, res) => {
-      const id = req.params.id;
-      const updateInfo = req.body;
-      const query = {
-        _id: new ObjectId(id),
-      };
+    app.patch("/update_donation_request/:id", async (req, res) => {
+      try {
+        const { id } = req.params;
+        const updateInfo = req.body;
 
-      const updatedDoc = {
-        $set: updateInfo,
-      };
+        const query = {
+          _id: new ObjectId(id),
+        };
 
-      const result = await donation_requests.updateOne(query, updatedDoc);
+        const updatedDoc = {
+          $set: updateInfo,
+        };
 
-      res.send(result);
+        const result = await donation_requests.updateOne(query, updatedDoc);
+
+        res.send(result);
+      } catch (error) {
+        console.error("Update donation request error:", error);
+
+        res.status(500).send({
+          success: false,
+          message: "Failed to update donation request",
+        });
+      }
     });
 
     app.get("/users/:email/role", async (req, res) => {
@@ -138,6 +148,37 @@ async function run() {
       const result = await donation_requests.insertOne(request);
 
       res.send(result);
+    });
+
+    app.put("/donation_requests/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const data = req.body;
+
+        // Remove immutable or structural fields from the update body
+        delete data._id;
+
+        const filter = {
+          _id: new ObjectId(id),
+        };
+
+        const updateDoc = {
+          $set: {
+            ...data,
+          },
+        };
+
+        const result = await donation_requests.updateOne(filter, updateDoc);
+
+        res.send(result);
+      } catch (error) {
+        console.error("Update error:", error);
+
+        res.status(500).send({
+          message: "Failed to update donation request",
+          error: error.message,
+        });
+      }
     });
 
     // app.get("/donation_requests", async (req, res) => {
